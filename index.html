@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Gestão de Membros</title>
+
+    <!-- Manifest para PWA -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkdlc3TDo28gZGUgTWVtYnJvcyIsCiAgInNob3J0X25hbWUiOiAiSWdyZWphIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmZmZmZmYiLAogICJ0aGVtZV9jb2xvciI6ICIjMWEyMzdlIiwKICAiaWNvbnMiOiBbewogICAgInNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWwsJTNDc3ZnIHhtbG5zPSdodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2Zycgdmlld0JveD0nMCAwIDEwMCAxMDAnICUzRSUzQ3RleHQgeT0nLjllbScgZm9udC1zaXplPSc5MCclMjcmIOKtkO+4jyUzQy90ZXh0JTNFJTNDL3N2ZyUzRSIsCiAgICAic2l6ZXMiOiAiMTkyeDE5MiIsCiAgICAidHlwZSI6ICJpbWFnZS9zdmcreG1sIgogIH1dfQ==">
+    <meta name="theme-color" content="#1a237e">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f5;
+            margin: 0;
+            padding: 0;
+            padding-bottom: 60px;
+        }
+        .container {
+            max-width: 480px;
+            margin: auto;
+            background: #fff;
+            min-height: 100vh;
+            position: relative;
+        }
+        header {
+            background: #1a237e;
+            color: #ffb300;
+            text-align: center;
+            padding: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .pagina {
+            padding: 15px;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+        button {
+            background: #ffb300;
+            border: none;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        button:active {
+            background: #e0a000;
+        }
+        .list {
+            background: #fafafa;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 6px;
+        }
+        .item {
+            background: #fff;
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 4px solid #1a237e;
+            border-radius: 4px;
+            font-size: 0.9em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .item button {
+            width: auto;
+            padding: 5px 10px;
+            background: #e74c3c;
+            color: #fff;
+            font-size: 0.8em;
+        }
+        .total {
+            font-weight: bold;
+            color: #1a237e;
+            margin-top: 10px;
+        }
+        .nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            background: #1a237e;
+            z-index: 100;
+        }
+        .nav button {
+            flex: 1;
+            padding: 12px 5px;
+            background: transparent;
+            color: #fff;
+            border: none;
+            font-size: 0.75em;
+            margin: 0;
+            border-radius: 0;
+            font-weight: normal;
+        }
+        .nav button.active {
+            background: #283593;
+            color: #ffb300;
+            font-weight: bold;
+        }
+        h3 {
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+        #error {
+            color: red;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ===== TELA DE LOGIN ===== -->
+    <div id="telaLogin" class="pagina">
+        <header>🙏 Gestão de Membros</header>
+        <div style="padding: 30px 15px;">
+            <p style="text-align:center; color:#555;">Insira o PIN para aceder</p>
+            <input type="password" id="pin" placeholder="PIN (4 dígitos)" maxlength="4" inputmode="numeric">
+            <button onclick="fazerLogin()">Entrar</button>
+            <p id="error"></p>
+            <p style="text-align:center; font-size:0.8em; color:#999;">PIN padrão: 1234</p>
+        </div>
+    </div>
+
+    <!-- ===== APP PRINCIPAL ===== -->
+    <div id="telaApp" class="hidden">
+
+        <!-- PÁGINA MEMBROS -->
+        <div id="pagMembros" class="pagina">
+            <h3>👥 Membros</h3>
+            <input type="text" id="nome" placeholder="Nome completo">
+            <input type="tel" id="contacto" placeholder="Contacto">
+            <input type="text" id="data" placeholder="Data de nascimento" onfocus="this.type='date'" onblur="if(!this.value) this.type='text'">
+            <input type="text" id="bairro" placeholder="Bairro">
+            <button onclick="addMembro()">Adicionar Membro</button>
+            <div id="listaMembros" class="list"><p style="color:#999;">Nenhum membro cadastrado.</p></div>
+        </div>
+
+        <!-- PÁGINA DÍZIMOS -->
+        <div id="pagDizimos" class="pagina hidden">
+            <h3>💰 Dízimos e Ofertas</h3>
+            <select id="membroSelect"><option value="">Selecione um membro</option></select>
+            <input type="number" id="valor" placeholder="Valor (MT)">
+            <input type="text" id="dataDoacao" placeholder="Data" onfocus="this.type='date'" onblur="if(!this.value) this.type='text'">
+            <select id="tipo">
+                <option value="Dízimo">Dízimo</option>
+                <option value="Oferta">Oferta</option>
+            </select>
+            <button onclick="addDoacao()">Registar</button>
+            <div id="listaDoacoes" class="list"><p style="color:#999;">Nenhum registo.</p></div>
+            <div class="total" id="totais"></div>
+        </div>
+
+        <!-- PÁGINA EVENTOS -->
+        <div id="pagEventos" class="pagina hidden">
+            <h3>📅 Eventos</h3>
+            <input type="text" id="titulo" placeholder="Título do evento">
+            <input type="text" id="dataEvento" placeholder="Data" onfocus="this.type='date'" onblur="if(!this.value) this.type='text'">
+            <input type="text" id="horaEvento" placeholder="Hora" onfocus="this.type='time'" onblur="if(!this.value) this.type='text'">
+            <input type="text" id="localEvento" placeholder="Local">
+            <button onclick="addEvento()">Adicionar Evento</button>
+            <div id="listaEventos" class="list"><p style="color:#999;">Nenhum evento.</p></div>
+        </div>
+
+    </div>
+
+    <!-- ===== MENU INFERIOR ===== -->
+    <div class="nav hidden" id="menuNav">
+        <button id="btnMembros" onclick="mostrarPagina('membros')">👥<br>Membros</button>
+        <button id="btnDizimos" onclick="mostrarPagina('dizimos')">💰<br>Dízimos</button>
+        <button id="btnEventos" onclick="mostrarPagina('eventos')">📅<br>Eventos</button>
+        <button onclick="sair()">🚪<br>Sair</button>
+    </div>
+
+</div>
+
+<script>
+    // ===== PIN =====
+    const PIN_PADRAO = "1234";
+
+    // ===== LOGIN =====
+    function fazerLogin() {
+        const pin = document.getElementById("pin").value;
+        const erro = document.getElementById("error");
+        if (pin === PIN_PADRAO) {
+            document.getElementById("telaLogin").classList.add("hidden");
+            document.getElementById("telaApp").classList.remove("hidden");
+            document.getElementById("menuNav").classList.remove("hidden");
+            mostrarPagina("membros");
+            erro.textContent = "";
+            document.getElementById("pin").value = "";
+        } else {
+            erro.textContent = "PIN incorreto. Tente novamente.";
+        }
+    }
+
+    // ===== NAVEgação =====
+    function mostrarPagina(pag) {
+        document.getElementById("pagMembros").classList.add("hidden");
+        document.getElementById("pagDizimos").classList.add("hidden");
+        document.getElementById("pagEventos").classList.add("hidden");
+        document.getElementById("btnMembros").classList.remove("active");
+        document.getElementById("btnDizimos").classList.remove("active");
+        document.getElementById("btnEventos").classList.remove("active");
+
+        if (pag === "membros") {
+            document.getElementById("pagMembros").classList.remove("hidden");
+            document.getElementById("btnMembros").classList.add("active");
+            renderMembros();
+        } else if (pag === "dizimos") {
+            document.getElementById("pagDizimos").classList.remove("hidden");
+            document.getElementById("btnDizimos").classList.add("active");
+            carregarMembrosSelect();
+            renderDoacoes();
+        } else if (pag === "eventos") {
+            document.getElementById("pagEventos").classList.remove("hidden");
+            document.getElementById("btnEventos").classList.add("active");
+            renderEventos();
+        }
+    }
+
+    // ===== SAIR =====
+    function sair() {
+        document.getElementById("telaLogin").classList.remove("hidden");
+        document.getElementById("telaApp").classList.add("hidden");
+        document.getElementById("menuNav").classList.add("hidden");
+    }
+
+    // ===== MEMBROS =====
+    function getMembros() {
+        return JSON.parse(localStorage.getItem("membros") || "[]");
+    }
+    function salvarMembros(lista) {
+        localStorage.setItem("membros", JSON.stringify(lista));
+    }
+
+    function addMembro() {
+        const nome = document.getElementById("nome").value.trim();
+        const contacto = document.getElementById("contacto").value.trim();
+        const data = document.getElementById("data").value;
+        const bairro = document.getElementById("bairro").value.trim();
+        if (!nome) { alert("Preencha o nome."); return; }
+        const membros = getMembros();
+        membros.push({ id: Date.now(), nome, contacto, data, bairro });
+        salvarMembros(membros);
+        document.getElementById("nome").value = "";
+        document.getElementById("contacto").value = "";
+        document.getElementById("data").value = "";
+        document.getElementById("bairro").value = "";
+        renderMembros();
+    }
+
+    function removerMembro(id) {
+        if (!confirm("Remover este membro? Também remove as doações associadas.")) return;
+        let membros = getMembros().filter(m => m.id !== id);
+        salvarMembros(membros);
+        let doacoes = JSON.parse(localStorage.getItem("doacoes") || "[]").filter(d => d.membroId !== id);
+        localStorage.setItem("doacoes", JSON.stringify(doacoes));
+        renderMembros();
+        renderDoacoes();
+    }
+
+    function renderMembros() {
+        const membros = getMembros();
+        const div = document.getElementById("listaMembros");
+        if (membros.length === 0) {
+            div.innerHTML = '<p style="color:#999;">Nenhum membro cadastrado.</p>';
+            return;
+        }
+        div.innerHTML = membros.map(m => `
+            <div class="item">
+                <div><b>${m.nome}</b><br>📞 ${m.contacto || '-'} | 📅 ${m.data || '-'} | 📍 ${m.bairro || '-'}</div>
+                <button onclick="removerMembro(${m.id})">X</button>
+            </div>
+        `).join("");
+    }
+
+    function carregarMembrosSelect() {
+        const select = document.getElementById("membroSelect");
+        const membros = getMembros();
+        select.innerHTML = '<option value="">Selecione um membro</option>' +
+            membros.map(m => `<option value="${m.id}">${m.nome}</option>`).join("");
+    }
+
+    // ===== DOAÇÕES =====
+    function getDoacoes() {
+        return JSON.parse(localStorage.getItem("doacoes") || "[]");
+    }
+    function salvarDoacoes(lista) {
+        localStorage.setItem("doacoes", JSON.stringify(lista));
+    }
+
+    function addDoacao() {
+        const membroId = document.getElementById("membroSelect").value;
+        const valor = parseFloat(document.getElementById("valor").value);
+        const data = document.getElementById("dataDoacao").value;
+        const tipo = document.getElementById("tipo").value;
+        if (!membroId) { alert("Selecione um membro."); return; }
+        if (!valor || valor <= 0) { alert("Insira um valor válido."); return; }
+        const membro = getMembros().find(m => m.id == membroId);
+        const doacoes = getDoacoes();
+        doacoes.push({ id: Date.now(), membroId, nomeMembro: membro.nome, valor, data, tipo });
+        salvarDoacoes(doacoes);
+        document.getElementById("valor").value = "";
+        document.getElementById("dataDoacao").value = "";
+        renderDoacoes();
+    }
+
+    function renderDoacoes() {
+        const doacoes = getDoacoes();
+        const div = document.getElementById("listaDoacoes");
+        const totaisDiv = document.getElementById("totais");
+        if (doacoes.length === 0) {
+            div.innerHTML = '<p style="color:#999;">Nenhum registo.</p>';
+            totaisDiv.innerHTML = "";
+            return;
+        }
+        div.innerHTML = doacoes.map(d => `
+            <div class="item">
+                <div><b>${d.nomeMembro}</b> — ${d.valor} MT<br>📅 ${d.data || '-'} | ${d.tipo}</div>
+            </div>
+        `).join("");
+        let totDizimos = doacoes.filter(d => d.tipo === "Dízimo").reduce((s, d) => s + d.valor, 0);
+        let totOfertas = doacoes.filter(d => d.tipo === "Oferta").reduce((s, d) => s + d.valor, 0);
+        totaisDiv.innerHTML = `🔹 Dízimos: <b>${totDizimos} MT</b> | 🟡 Ofertas: <b>${totOfertas} MT</b><br>💰 Total Geral: <b>${totDizimos + totOfertas} MT</b>`;
+    }
+
+    // ===== EVENTOS =====
+    function getEventos() {
+        return JSON.parse(localStorage.getItem("eventos") || "[]");
+    }
+    function salvarEventos(lista) {
+        localStorage.setItem("eventos", JSON.stringify(lista));
+    }
+
+    function addEvento() {
+        const titulo = document.getElementById("titulo").value.trim();
+        const data = document.getElementById("dataEvento").value;
+        const hora = document.getElementById("horaEvento").value;
+        const local = document.getElementById("localEvento").value.trim();
+        if (!titulo) { alert("Preencha o título."); return; }
+        const eventos = getEventos();
+        eventos.push({ id: Date.now(), titulo, data, hora, local });
+        eventos.sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+        salvarEventos(eventos);
+        document.getElementById("titulo").value = "";
+        document.getElementById("dataEvento").value = "";
+        document.getElementById("horaEvento").value = "";
+        document.getElementById("localEvento").value = "";
+        renderEventos();
+    }
+
+    function renderEventos() {
+        const eventos = getEventos();
+        const div = document.getElementById("listaEventos");
+        if (eventos.length === 0) {
+            div.innerHTML = '<p style="color:#999;">Nenhum evento.</p>';
+            return;
+        }
+        div.innerHTML = eventos.map(e => `
+            <div class="item">
+                <div><b>${e.titulo}</b><br>📅 ${e.data || '-'} | 🕐 ${e.hora || '-'} | 📍 ${e.local || '-'}</div>
+            </div>
+        `).join("");
+    }
+
+    // ===== SERVICE WORKER para PWA =====
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register("data:application/javascript," + encodeURIComponent(
+                "self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));" +
+                "self.addEventListener('activate',e=>e.clients.claim());" +
+                "self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>new Response('Offline'))));"
+            )).catch(() => {});
+        });
+    }
+
+    // ===== CARREGAR TELA INICIAL =====
+    document.addEventListener("DOMContentLoaded", () => {
+        // Já mostra a tela de login por padrão
+    });
+</script>
+
+</body>
+</html>
